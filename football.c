@@ -472,13 +472,35 @@ void demo(void) {
             addPlayer(t, name, j + 7);
         }
     }
-    printf("Demo loaded: 8 teams, 24 players\n");
+    makeFixtures();
+
+    /* play the first 25 matches, leaving 3 to enter in the viva */
+    int score[25][2] = {
+        {2,1},{3,0},{1,1},{2,0},{4,1},{2,2},{3,1},
+        {1,0},{2,1},{0,0},{3,2},{1,2},{2,0},
+        {0,1},{2,2},{3,1},{1,0},{2,3},
+        {1,1},{2,0},{0,2},{1,3},
+        {2,1},{0,0},{1,2}
+    };
+    for (i = 0; i < 25; i++) {
+        Match m = db.queue[db.front++];                 /* dequeue */
+        m.homeGoals = score[i][0];
+        m.awayGoals = score[i][1];
+        /* each team has 3 players, so team t has IDs 3t-2 to 3t.
+           The first player scores more often than the others. */
+        for (j = 0; j < m.homeGoals; j++) m.scorer[0][j] = 3 * m.home - 2 + j % 3;
+        for (j = 0; j < m.awayGoals; j++) m.scorer[1][j] = 3 * m.away - 2 + (i + j) % 3;
+        apply(&m, +1);
+        db.stack[db.top++] = m;                         /* push */
+    }
+    printf("Ready data loaded: 8 teams, 24 players, 25 results, 3 matches left\n");
 }
 
 /* ---------- menu ---------- */
 int main(void) {
     char name[LEN];
     int c, t, p;
+    demo();                      /* start with ready data */
     while (1) {
         printf("\n===== FOOTBALL TOURNAMENT MANAGER =====\n"
                " 1 Add team          11 Enter result\n"
@@ -491,8 +513,9 @@ int main(void) {
                " 8 View squad        18 Save\n"
                " 9 Make fixtures     19 Load\n"
                "10 Show fixtures     20 Demo data\n"
-               "21 Search             0 Exit\n");
-        c = readInt("Choice: ", 0, 21);
+               "21 Search            22 Clear all data\n"
+               " 0 Exit\n");
+        c = readInt("Choice: ", 0, 22);
         switch (c) {
         case 0: return 0;
         case 1: readText("Team name: ", name); addTeam(name); break;
@@ -540,6 +563,7 @@ int main(void) {
         case 19: load(); break;
         case 20: demo(); break;
         case 21: search(); break;
+        case 22: memset(&db, 0, sizeof db); printf("All data cleared\n"); break;
         }
     }
 }
